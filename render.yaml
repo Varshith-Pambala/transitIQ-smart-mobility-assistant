@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: transitiq-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    disk:
+      name: transitiq-sqlite-disk
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: DATABASE_URL
+        value: sqlite:////var/data/transitiq.db
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: https://your-vercel-app.vercel.app
+      - key: OSRM_BASE_URL
+        value: https://router.project-osrm.org
+      - key: OSRM_TIMEOUT_SECONDS
+        value: "8.0"

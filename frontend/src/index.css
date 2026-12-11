@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F6F8F6;
+    color: #17221E;
+    font-family: 'Inter', 'Noto Sans Telugu', 'Noto Sans Devanagari', system-ui, sans-serif;
+  }
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  z-index: 10;
+  border-radius: 0.75rem;
+}
+
+@layer components {
+  .card-surface {
+    @apply bg-white border border-emerald-950/10 rounded-2xl shadow-sm;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#123B32] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#24765A] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#123B32]/20 bg-white px-4 py-2.5 text-sm font-semibold text-[#123B32] transition hover:bg-emerald-50 disabled:opacity-50;
+  }
+  .input-field {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#17221E] placeholder-[#738078] focus:border-[#24765A] focus:outline-none focus:ring-2 focus:ring-[#24765A]/20;
+  }
+}
