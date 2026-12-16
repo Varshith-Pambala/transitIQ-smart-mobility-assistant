@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Heart, PlusCircle, Trash2 } from 'lucide-react';
-import LocationAutocomplete from '../components/LocationAutocomplete';
+import LocationPickerInput from '../components/LocationPickerInput';
 import { favouritesAPI, locationAPI } from '../services/api';
 
 export default function FavouritesPage() {
@@ -72,18 +72,21 @@ export default function FavouritesPage() {
               className="input-field"
             />
           </div>
-          <LocationAutocomplete
+          <LocationPickerInput
             label={t('common.source')}
-            value={form.source}
-            onChange={(val) => setForm({ ...form, source: val })}
-            locations={locations}
+            value={{ name: form.source }}
+            onSelectPlace={(p) => setForm({ ...form, source: p.name })}
+            onClear={() => setForm({ ...form, source: '' })}
+            allowCurrentLocation={true}
+            localLocations={locations}
             required
           />
-          <LocationAutocomplete
+          <LocationPickerInput
             label={t('common.destination')}
-            value={form.destination}
-            onChange={(val) => setForm({ ...form, destination: val })}
-            locations={locations}
+            value={{ name: form.destination }}
+            onSelectPlace={(p) => setForm({ ...form, destination: p.name })}
+            onClear={() => setForm({ ...form, destination: '' })}
+            localLocations={locations}
             required
           />
           <div>

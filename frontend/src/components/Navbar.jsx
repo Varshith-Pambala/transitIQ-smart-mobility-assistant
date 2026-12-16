@@ -3,14 +3,17 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Bike,
+  Bus,
   Compass,
-  Fuel,
   Globe,
   Heart,
   History,
+  Home,
+  Info,
   LayoutDashboard,
   LogOut,
   Menu,
+  TrainFront,
   User,
   Wallet,
   X,
@@ -23,19 +26,22 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const navItems = [
+  const primaryItems = [
+    { to: '/', label: t('nav.home'), icon: Home, end: true },
     { to: '/planner', label: t('nav.planner'), icon: Compass },
+    { to: '/metro', label: 'Metro', icon: TrainFront },
+    { to: '/bus', label: 'Bus', icon: Bus },
     { to: '/bike-planner', label: t('nav.bike'), icon: Bike },
-    { to: '/petrol-prices', label: t('nav.petrol'), icon: Fuel },
-    ...(isAuthenticated
-      ? [
-          { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-          { to: '/budget', label: t('nav.budget'), icon: Wallet },
-          { to: '/history', label: t('nav.history'), icon: History },
-          { to: '/favourites', label: t('nav.favourites'), icon: Heart },
-        ]
-      : []),
   ];
+
+  const accountItems = isAuthenticated
+    ? [
+        { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+        { to: '/budget', label: t('nav.budget'), icon: Wallet },
+        { to: '/history', label: t('nav.history'), icon: History },
+        { to: '/favourites', label: t('nav.favourites'), icon: Heart },
+      ]
+    : [];
 
   const handleLogout = () => {
     logout();
@@ -45,8 +51,8 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-emerald-950/10 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <Link to="/" className="flex shrink-0 items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#123B32] text-[#A3D977] shadow-sm">
             <Compass className="h-5 w-5" />
           </div>
@@ -55,35 +61,61 @@ export default function Navbar() {
               TransitIQ
             </span>
             <span className="hidden text-[11px] font-medium text-[#738078] sm:block">
-              {t('app.region')}
+              Smart Mobility Assistant
             </span>
           </div>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 lg:flex">
-          {navItems.map(({ to, label, icon: Icon }) => (
+        <nav className="hidden items-center gap-0.5 xl:gap-1 lg:flex">
+          {primaryItems.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
+              end={end}
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                `inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs xl:text-sm font-medium transition ${
                   isActive
                     ? 'bg-[#123B32] text-white'
                     : 'text-[#17221E] hover:bg-emerald-50 hover:text-[#123B32]'
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-3.5 w-3.5" />
+              <span>{label}</span>
+            </NavLink>
+          ))}
+
+          <a
+            href="/#about"
+            className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs xl:text-sm font-medium text-[#17221E] transition hover:bg-emerald-50 hover:text-[#123B32]"
+          >
+            <Info className="h-3.5 w-3.5" />
+            <span>About</span>
+          </a>
+
+          {accountItems.map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                `inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs xl:text-sm font-medium transition ${
+                  isActive
+                    ? 'bg-[#24765A] text-white'
+                    : 'text-[#17221E] hover:bg-emerald-50 hover:text-[#123B32]'
+                }`
+              }
+            >
+              <Icon className="h-3.5 w-3.5" />
               <span>{label}</span>
             </NavLink>
           ))}
         </nav>
 
         {/* Right Controls */}
-        <div className="hidden items-center gap-2.5 lg:flex">
-          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F6F8F6] px-2 py-1">
-            <Globe className="h-4 w-4 text-[#24765A]" />
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-[#F6F8F6] px-2 py-1.5">
+            <Globe className="h-3.5 w-3.5 text-[#24765A]" />
             <select
               aria-label="Language selector"
               value={i18n.language}
@@ -100,25 +132,25 @@ export default function Navbar() {
             <>
               <Link
                 to="/profile"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-[#17221E] hover:bg-emerald-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-2.5 py-2 text-xs font-semibold text-[#17221E] hover:bg-emerald-50"
               >
-                <User className="h-4 w-4 text-[#24765A]" />
-                <span className="max-w-[110px] truncate">{user?.full_name}</span>
+                <User className="h-3.5 w-3.5 text-[#24765A]" />
+                <span className="max-w-[90px] truncate">{user?.full_name}</span>
               </Link>
               <button
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+                className="inline-flex items-center gap-1 rounded-xl bg-slate-100 px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-rose-50 hover:text-rose-700"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-3.5 w-3.5" />
                 <span>{t('nav.logout')}</span>
               </button>
             </>
           ) : (
             <>
-              <Link to="/login" className="btn-secondary py-2">
+              <Link to="/login" className="btn-secondary px-3 py-2 text-xs">
                 {t('nav.login')}
               </Link>
-              <Link to="/register" className="btn-primary py-2">
+              <Link to="/register" className="btn-primary px-3 py-2 text-xs">
                 {t('nav.register')}
               </Link>
             </>
@@ -139,10 +171,11 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-1.5">
-            {navItems.map(({ to, label, icon: Icon }) => (
+            {[...primaryItems, ...accountItems].map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
                 to={to}
+                end={end}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium ${
@@ -154,6 +187,15 @@ export default function Navbar() {
                 <span>{label}</span>
               </NavLink>
             ))}
+
+            <a
+              href="/#about"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-[#17221E] hover:bg-emerald-50"
+            >
+              <Info className="h-4 w-4" />
+              <span>About</span>
+            </a>
 
             <div className="my-2 flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2">
               <span className="flex items-center gap-2 text-sm font-medium text-[#738078]">

@@ -1,10 +1,18 @@
 import axios from 'axios';
 
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000').replace(/\/$/, '');
+const rawBaseUrl = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/$/, '');
+const isLocalDefault =
+  !rawBaseUrl ||
+  rawBaseUrl === 'http://localhost:8000' ||
+  rawBaseUrl === 'http://127.0.0.1:8000';
+
+// In local Vite dev mode, use relative /api requests so Vite's proxy routes directly to 127.0.0.1:8000
+// without CORS or IPv6 localhost (::1) issues. In production builds, use VITE_API_BASE_URL.
+const API_BASE_URL = import.meta.env.DEV && isLocalDefault ? '' : (rawBaseUrl || 'http://127.0.0.1:8000');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 45000, // Accommodate Render free-tier cold starts
   headers: {
     'Content-Type': 'application/json',
   },
@@ -21,11 +29,31 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message =
-      error?.response?.data?.detail ||
-      error?.message ||
-      'Network error while communicating with TransitIQ server.';
-    return Promise.reject(new Error(typeof message === 'string' ? message : JSON.stringify(message)));
+    let message = 'Request failed while communicating with TransitIQ server.';
+    if (error?.code === 'ECONNABORTED') {
+      message = 'Request timed out. If the backend server is waking up (e.g., Render free tier), please try again in a few seconds.';
+    } else if (!error?.response) {
+      message = `Cannot connect to the TransitIQ backend server${API_BASE_URL ? ` (${API_BASE_URL})` : ''}. Check that the backend server is running and reachable.`;
+    } else {
+      const status = error.response.status;
+      const detail = error.response.data?.detail;
+      if (typeof detail === 'string' && detail.trim()) {
+        message = detail;
+      } else if (Array.isArray(detail) && detail.length > 0) {
+        message = detail.map((d) => d.msg || JSON.stringify(d)).join('; ');
+      } else if (status === 401) {
+        message = 'Your session has expired or credentials are invalid. Please sign in again.';
+      } else if (status === 403) {
+        message = 'You do not have permission to perform this action.';
+      } else if (status >= 500) {
+        message = 'The TransitIQ server encountered an internal error. Please try again shortly.';
+      } else if (error.message) {
+        message = error.message;
+      }
+    }
+    const err = new Error(message);
+    err.status = error?.response?.status || 0;
+    return Promise.reject(err);
   }
 );
 
@@ -41,9 +69,18 @@ export const locationAPI = {
   search: (q) => api.get('/api/locations/search', { params: { q } }).then((r) => r.data),
 };
 
+export const geocodeAPI = {
+  search: (q, limit = 8) => api.get('/api/geocode/search', { params: { q, limit } }).then((r) => r.data),
+  reverse: (lat, lng) => api.get('/api/geocode/reverse', { params: { lat, lng } }).then((r) => r.data),
+};
+
 export const transportAPI = {
-  metro: () => api.get('/api/transport/metro').then((r) => r.data),
-  bus: () => api.get('/api/transport/bus').then((r) => r.data),
+  metro: (q) => api.get('/api/transport/metro', { params: q ? { q } : {} }).then((r) => r.data),
+  metroPlan: (from_station, to_station) =>
+    api.get('/api/transport/metro/plan', { params: { from_station, to_station } }).then((r) => r.data),
+  bus: (q) => api.get('/api/transport/bus', { params: q ? { q } : {} }).then((r) => r.data),
+  busPlan: (from_stop, to_stop) =>
+    api.get('/api/transport/bus/plan', { params: { from_stop, to_stop } }).then((r) => r.data),
   bikes: () => api.get('/api/transport/bikes').then((r) => r.data),
 };
 
@@ -60,7 +97,13 @@ export const bikeAPI = {
 
 export const petrolAPI = {
   prices: (params) => api.get('/api/petrol/prices', { params }).then((r) => r.data),
+  byCity: (city, state) => api.get('/api/petrol/by-city', { params: { city, state } }).then((r) => r.data),
   addPrice: (data) => api.post('/api/petrol/prices', data).then((r) => r.data),
+};
+
+export const trafficAPI = {
+  route: (lat1, lng1, lat2, lng2) =>
+    api.get('/api/traffic/route', { params: { lat1, lng1, lat2, lng2 } }).then((r) => r.data),
 };
 
 export const budgetAPI = {

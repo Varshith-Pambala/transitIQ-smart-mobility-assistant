@@ -73,6 +73,9 @@ class MetroStation(Base):
     latitude = Column(Float, nullable=False)
     longitude = Column(Float, nullable=False)
     location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
+    first_train_note = Column(String(120), default="~06:00 AM (Check official HMRL notice)", nullable=True)
+    last_train_note = Column(String(120), default="~11:00 PM (Check official HMRL notice)", nullable=True)
+    operating_days = Column(String(100), default="Daily (Mon–Sun; holidays may vary)", nullable=True)
 
 
 class BusStop(Base):
@@ -113,6 +116,8 @@ class BikeModel(Base):
     brand = Column(String(80), nullable=False, index=True)
     model_name = Column(String(120), nullable=False, index=True)
     engine_cc = Column(Integer, nullable=True)
+    fuel_type = Column(String(40), default="Petrol", nullable=False)
+    max_riders = Column(Integer, default=2, nullable=False)
     approx_mileage_kmpl = Column(Float, nullable=False)
     mileage_note = Column(String(255), default="Approximate user-editable reference value", nullable=False)
     is_custom = Column(Boolean, default=False, nullable=False)
@@ -178,6 +183,10 @@ class JourneyHistory(Base):
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     source = Column(String(150), nullable=False)
     destination = Column(String(150), nullable=False)
+    source_lat = Column(Float, nullable=True)
+    source_lng = Column(Float, nullable=True)
+    dest_lat = Column(Float, nullable=True)
+    dest_lng = Column(Float, nullable=True)
     transport_type = Column(String(30), nullable=False, index=True)  # metro | bus | bike | combined
     distance_km = Column(Float, nullable=False)
     distance_source = Column(String(80), default="curated_estimate", nullable=False)
@@ -189,6 +198,7 @@ class JourneyHistory(Base):
     petrol_price_used = Column(Float, nullable=True)
     fuel_required_litres = Column(Float, nullable=True)
     petrol_source_label = Column(String(100), nullable=True)
+    rider_count = Column(Integer, default=1, nullable=False)
     is_round_trip = Column(Boolean, default=False, nullable=False)
     instructions_json = Column(Text, nullable=True)
     route_geometry_json = Column(Text, nullable=True)

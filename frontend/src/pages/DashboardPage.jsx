@@ -17,7 +17,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import LocationAutocomplete from '../components/LocationAutocomplete';
+import LocationPickerInput from '../components/LocationPickerInput';
 import { budgetAPI, favouritesAPI, historyAPI, locationAPI } from '../services/api';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
@@ -31,8 +31,8 @@ export default function DashboardPage() {
   const [recentHistory, setRecentHistory] = useState([]);
   const [favourites, setFavourites] = useState([]);
   const [locations, setLocations] = useState([]);
-  const [source, setSource] = useState('Kukatpally');
-  const [destination, setDestination] = useState('HITEC City');
+  const [sourcePlace, setSourcePlace] = useState({ name: 'Kukatpally', latitude: 17.4849, longitude: 78.4138 });
+  const [destPlace, setDestPlace] = useState({ name: 'HITEC City', latitude: 17.4435, longitude: 78.3772 });
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -52,8 +52,17 @@ export default function DashboardPage() {
 
   const handleQuickSearch = (e) => {
     e.preventDefault();
-    if (!source || !destination) return;
-    navigate(`/planner?from=${encodeURIComponent(source)}&to=${encodeURIComponent(destination)}`);
+    if (!sourcePlace?.name || !destPlace?.name) return;
+    const params = new URLSearchParams({ from: sourcePlace.name, to: destPlace.name });
+    if (sourcePlace.latitude != null) {
+      params.set('slat', String(sourcePlace.latitude));
+      params.set('slng', String(sourcePlace.longitude));
+    }
+    if (destPlace.latitude != null) {
+      params.set('dlat', String(destPlace.latitude));
+      params.set('dlng', String(destPlace.longitude));
+    }
+    navigate(`/planner?${params.toString()}`);
   };
 
   const breakdown = summary?.breakdown_by_mode || { metro: 0, bus: 0, bike: 0 };
@@ -156,18 +165,21 @@ export default function DashboardPage() {
             Compare Metro, TSRTC/APSRTC Bus, and Bike routes instantly.
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <LocationAutocomplete
+            <LocationPickerInput
               label={t('common.source')}
-              value={source}
-              onChange={setSource}
-              locations={locations}
+              value={sourcePlace}
+              onSelectPlace={setSourcePlace}
+              onClear={() => setSourcePlace({ name: '', latitude: null, longitude: null })}
+              allowCurrentLocation={true}
+              localLocations={locations}
               required
             />
-            <LocationAutocomplete
+            <LocationPickerInput
               label={t('common.destination')}
-              value={destination}
-              onChange={setDestination}
-              locations={locations}
+              value={destPlace}
+              onSelectPlace={setDestPlace}
+              onClear={() => setDestPlace({ name: '', latitude: null, longitude: null })}
+              localLocations={locations}
               required
             />
           </div>

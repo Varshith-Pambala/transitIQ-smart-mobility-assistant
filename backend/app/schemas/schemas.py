@@ -59,7 +59,7 @@ class TokenResponse(BaseModel):
     user: UserOut
 
 
-# --- Locations ---
+# --- Locations & Global Geocoding ---
 class LocationOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -72,6 +72,19 @@ class LocationOut(BaseModel):
     longitude: float
     is_metro_available: bool
     is_bus_available: bool
+
+
+class ResolvedPlaceOut(BaseModel):
+    name: str
+    display_name: Optional[str] = None
+    city: str = ""
+    state: str = ""
+    country: str = ""
+    latitude: float
+    longitude: float
+    is_metro_available: bool = False
+    is_bus_available: bool = False
+    source: str = "resolved"
 
 
 class MetroStationOut(BaseModel):
@@ -87,6 +100,9 @@ class MetroStationOut(BaseModel):
     interchange_lines: Optional[str] = None
     latitude: float
     longitude: float
+    first_train_note: Optional[str] = None
+    last_train_note: Optional[str] = None
+    operating_days: Optional[str] = None
 
 
 class BusStopOut(BaseModel):
@@ -109,6 +125,8 @@ class BikeModelOut(BaseModel):
     brand: str
     model_name: str
     engine_cc: Optional[int] = None
+    fuel_type: str = "Petrol"
+    max_riders: int = 2
     approx_mileage_kmpl: float
     mileage_note: str
     is_custom: bool
@@ -118,6 +136,8 @@ class BikeModelCreate(BaseModel):
     brand: str = Field(default="Custom", min_length=1, max_length=80)
     model_name: str = Field(..., min_length=2, max_length=120)
     engine_cc: Optional[int] = Field(default=None, ge=50, le=2000)
+    fuel_type: str = Field(default="Petrol", max_length=40)
+    max_riders: int = Field(default=2, ge=1, le=2)
     approx_mileage_kmpl: float = Field(..., gt=5, le=150)
 
 
@@ -142,14 +162,20 @@ class PetrolPriceCreate(BaseModel):
 
 
 class BikeCalculateRequest(BaseModel):
-    source: Optional[str] = Field(default=None, max_length=150)
-    destination: Optional[str] = Field(default=None, max_length=150)
-    distance_km: Optional[float] = Field(default=None, gt=0, le=3000)
+    source: Optional[str] = Field(default=None, max_length=200)
+    destination: Optional[str] = Field(default=None, max_length=200)
+    source_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    source_lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    dest_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    dest_lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    distance_km: Optional[float] = Field(default=None, gt=0, le=5000)
     bike_model_name: str = Field(default="Custom Bike", max_length=120)
+    fuel_type: str = Field(default="Petrol", max_length=40)
+    rider_count: int = Field(default=1, ge=1, le=2)
     mileage_kmpl: float = Field(default=40.0, gt=1, le=150)
     petrol_price_per_litre: float = Field(..., gt=10, le=500)
     petrol_location: str = Field(default="Hyderabad", max_length=120)
-    petrol_source_label: str = Field(default="User-provided manual rate", max_length=100)
+    petrol_source_label: str = Field(default="User-provided manual rate", max_length=150)
     is_round_trip: bool = False
     save_to_history: bool = False
 
@@ -157,7 +183,13 @@ class BikeCalculateRequest(BaseModel):
 class BikeCalculateResponse(BaseModel):
     source: Optional[str] = None
     destination: Optional[str] = None
+    source_lat: Optional[float] = None
+    source_lng: Optional[float] = None
+    dest_lat: Optional[float] = None
+    dest_lng: Optional[float] = None
     bike_model_name: str
+    fuel_type: str = "Petrol"
+    rider_count: int = 1
     mileage_kmpl: float
     petrol_price_per_litre: float
     petrol_location: str
@@ -176,18 +208,29 @@ class BikeCalculateResponse(BaseModel):
     distance_source: str
     distance_warning: Optional[str] = None
     route_geometry: List[List[float]] = Field(default_factory=list)
+    alternative_routes: List[Dict[str, Any]] = Field(default_factory=list)
+    traffic: Optional[Dict[str, Any]] = None
     saved_history_id: Optional[int] = None
 
 
 # --- Journey Search & Comparison ---
 class JourneySearchRequest(BaseModel):
-    source: str = Field(..., min_length=1, max_length=150)
-    destination: str = Field(..., min_length=1, max_length=150)
+    source: str = Field(..., min_length=1, max_length=250)
+    destination: str = Field(..., min_length=1, max_length=250)
+    source_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    source_lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    source_city: Optional[str] = Field(default=None, max_length=120)
+    source_state: Optional[str] = Field(default=None, max_length=120)
+    dest_lat: Optional[float] = Field(default=None, ge=-90, le=90)
+    dest_lng: Optional[float] = Field(default=None, ge=-180, le=180)
+    dest_city: Optional[str] = Field(default=None, max_length=120)
+    dest_state: Optional[str] = Field(default=None, max_length=120)
     preferred_modes: Optional[List[Literal["metro", "bus", "bike", "combined"]]] = None
     bike_model_name: Optional[str] = None
+    rider_count: int = Field(default=1, ge=1, le=2)
     mileage_kmpl: Optional[float] = Field(default=40.0, gt=1, le=150)
-    petrol_price_per_litre: Optional[float] = Field(default=107.41, gt=10, le=500)
-    petrol_source_label: Optional[str] = "Reference estimate (editable)"
+    petrol_price_per_litre: Optional[float] = Field(default=None, gt=10, le=500)
+    petrol_source_label: Optional[str] = None
     is_round_trip: bool = False
     save_selected_mode: Optional[Literal["metro", "bus", "bike", "combined"]] = None
 
@@ -195,7 +238,9 @@ class JourneySearchRequest(BaseModel):
     @classmethod
     def check_distinct(cls, v: str, info):
         src = info.data.get("source")
-        if src and src.strip().lower() == v.strip().lower():
+        src_lat = info.data.get("source_lat")
+        dst_lat = info.data.get("dest_lat")
+        if src and src.strip().lower() == v.strip().lower() and src_lat is None and dst_lat is None:
             raise ValueError("Source and destination must be different locations.")
         return v
 
@@ -205,6 +250,8 @@ class RoutePoint(BaseModel):
     lat: float
     lng: float
     kind: str = "stop"  # start | end | metro | bus | interchange
+    line_color: Optional[str] = None
+    line_name: Optional[str] = None
 
 
 class RouteOptionOut(BaseModel):
@@ -223,13 +270,17 @@ class RouteOptionOut(BaseModel):
     waypoints: List[RoutePoint]
     route_geometry: List[List[float]]  # [[lat, lng], ...]
     bike_details: Optional[Dict[str, Any]] = None
+    metro_details: Optional[Dict[str, Any]] = None
+    alternative_routes: List[Dict[str, Any]] = Field(default_factory=list)
+    traffic: Optional[Dict[str, Any]] = None
 
 
 class JourneySearchResponse(BaseModel):
-    source: LocationOut
-    destination: LocationOut
+    source: ResolvedPlaceOut
+    destination: ResolvedPlaceOut
     options: List[RouteOptionOut]
     unavailable_notes: List[str] = Field(default_factory=list)
+    petrol_info: Optional[Dict[str, Any]] = None
     saved_history_id: Optional[int] = None
 
 
@@ -305,6 +356,10 @@ class JourneyHistoryOut(BaseModel):
     id: int
     source: str
     destination: str
+    source_lat: Optional[float] = None
+    source_lng: Optional[float] = None
+    dest_lat: Optional[float] = None
+    dest_lng: Optional[float] = None
     transport_type: str
     distance_km: float
     distance_source: str
@@ -316,6 +371,7 @@ class JourneyHistoryOut(BaseModel):
     petrol_price_used: Optional[float] = None
     fuel_required_litres: Optional[float] = None
     petrol_source_label: Optional[str] = None
+    rider_count: int = 1
     is_round_trip: bool
     instructions: List[str] = Field(default_factory=list)
     route_geometry: List[List[float]] = Field(default_factory=list)

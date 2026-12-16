@@ -33,9 +33,11 @@ export function AuthProvider({ children }) {
         applyLanguage(me.preferences.preferred_language);
       }
       return me;
-    } catch {
-      localStorage.removeItem('transitiq_token');
-      setUser(null);
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403) {
+        localStorage.removeItem('transitiq_token');
+        setUser(null);
+      }
       return null;
     } finally {
       setLoading(false);

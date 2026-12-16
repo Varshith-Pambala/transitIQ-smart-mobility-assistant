@@ -9,6 +9,8 @@ const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const JourneyPlannerPage = lazy(() => import('./pages/JourneyPlannerPage'));
+const MetroPlannerPage = lazy(() => import('./pages/MetroPlannerPage'));
+const BusPlannerPage = lazy(() => import('./pages/BusPlannerPage'));
 const BikePlannerPage = lazy(() => import('./pages/BikePlannerPage'));
 const PetrolPricesPage = lazy(() => import('./pages/PetrolPricesPage'));
 const BudgetPage = lazy(() => import('./pages/BudgetPage'));
@@ -35,6 +37,8 @@ export default function App() {
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/planner" element={<JourneyPlannerPage />} />
+              <Route path="/metro" element={<MetroPlannerPage />} />
+              <Route path="/bus" element={<BusPlannerPage />} />
               <Route path="/bike-planner" element={<BikePlannerPage />} />
               <Route path="/petrol-prices" element={<PetrolPricesPage />} />
 

@@ -13,11 +13,16 @@ To persist SQLite data across deployments on Render:
    - **Root Directory**: `backend`
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
-3. Set environment variables on Render:
+3. Configure environment variables on Render:
    - `ENVIRONMENT=production`
    - `SECRET_KEY=<strong-random-hex-secret>`
    - `DATABASE_URL=sqlite:////var/data/transitiq.db` (if disk mounted) or `sqlite:///./transitiq.db`
    - `CORS_ORIGINS=https://<your-vercel-domain>.vercel.app`
+   - `CORS_ORIGIN_REGEX=^https://.*\.vercel\.app$` (optional if using Vercel preview URLs)
+   - `NOMINATIM_BASE_URL=https://nominatim.openstreetmap.org`
+   - `PHOTON_BASE_URL=https://photon.komoot.io`
+   - Optional Live Traffic: `TRAFFIC_API_PROVIDER=mapbox` and `MAPBOX_ACCESS_TOKEN=<your-token>` (leave blank to show honest "traffic unavailable" status)
+   - Optional Verified Petrol API: `PETROL_API_URL` and `PETROL_API_KEY` (leave blank to use configurable city fallbacks + manual entry)
 4. Verify `/health` and `/docs` after deploy.
 
 ## 3. Frontend Deployment on Vercel
@@ -27,3 +32,8 @@ To persist SQLite data across deployments on Render:
 4. Add environment variable:
    - `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com`
 5. Deploy, copy your Vercel domain, and update `CORS_ORIGINS` on Render to match.
+
+## 4. Troubleshooting Production Network Errors
+- **Render Free Tier Sleep**: First request after inactivity takes ~30–50 seconds; the frontend Axios client uses a 45-second timeout (`45000ms`) to accommodate cold starts.
+- **CORS Mismatch**: Ensure `CORS_ORIGINS` on Render contains the exact `https://...` Vercel URL with no trailing slash.
+- **Missing `VITE_API_BASE_URL`**: Set `VITE_API_BASE_URL` in Vercel Project Settings -> Environment Variables and redeploy so Vite bakes the production backend URL into the bundle.

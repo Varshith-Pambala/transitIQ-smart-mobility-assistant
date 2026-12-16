@@ -1,4 +1,3 @@
-import os
 from functools import lru_cache
 from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -8,7 +7,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     APP_NAME: str = "TransitIQ API"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "2.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
@@ -18,10 +17,24 @@ class Settings(BaseSettings):
 
     DATABASE_URL: str = "sqlite:///./transitiq.db"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGIN_REGEX: str = ""
 
+    # Routing (OSRM)
     OSRM_BASE_URL: str = "https://router.project-osrm.org"
-    OSRM_TIMEOUT_SECONDS: float = 8.0
+    OSRM_TIMEOUT_SECONDS: float = 10.0
 
+    # Global Geocoding (Nominatim + Photon fallback)
+    NOMINATIM_BASE_URL: str = "https://nominatim.openstreetmap.org"
+    PHOTON_BASE_URL: str = "https://photon.komoot.io"
+    GEOCODER_USER_AGENT: str = "TransitIQ-SmartMobility/2.0 (educational-project)"
+    GEOCODER_TIMEOUT_SECONDS: float = 8.0
+
+    # Optional Live Traffic Provider (mapbox | google)
+    TRAFFIC_API_PROVIDER: str = ""
+    MAPBOX_ACCESS_TOKEN: str = ""
+    GOOGLE_MAPS_API_KEY: str = ""
+
+    # Optional Verified Petrol Price API
     PETROL_API_KEY: str = ""
     PETROL_API_URL: str = ""
 
