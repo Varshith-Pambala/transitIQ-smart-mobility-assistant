@@ -65,7 +65,7 @@ cors_regex = (
     or (
         r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$"
         if settings.ENVIRONMENT.lower() == "development"
-        else None
+        else r"^https://.*\.streamlit\.app$"
     )
 )
 

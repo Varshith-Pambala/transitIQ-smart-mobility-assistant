@@ -263,3 +263,23 @@ def test_journey_search_global_coordinates_and_user_isolation(client: TestClient
     )
     assert e1.status_code == 201
     assert len(client.get("/api/expenses", headers=auth_headers(user_b["token"])).json()) == 0
+
+
+def test_cors_headers_for_vercel_and_streamlit(client: TestClient):
+    vercel_origin = "https://transit-iq-smart-mobility-assistant.vercel.app"
+    preflight = client.options(
+        "/api/locations",
+        headers={
+            "Origin": vercel_origin,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "Authorization,Content-Type",
+        },
+    )
+    assert preflight.status_code == 200
+    assert preflight.headers.get("access-control-allow-origin") == vercel_origin
+    assert preflight.headers.get("access-control-allow-credentials") == "true"
+
+    loc_resp = client.get("/api/locations", headers={"Origin": vercel_origin})
+    assert loc_resp.status_code == 200
+    assert loc_resp.headers.get("access-control-allow-origin") == vercel_origin
+

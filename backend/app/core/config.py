@@ -16,7 +16,11 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
 
     DATABASE_URL: str = "sqlite:///./transitiq.db"
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+    CORS_ORIGINS: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:8501,http://127.0.0.1:8501,"
+        "https://transit-iq-smart-mobility-assistant.vercel.app"
+    )
     CORS_ORIGIN_REGEX: str = ""
 
     # Routing (OSRM)
@@ -46,8 +50,16 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> List[str]:
-        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
-        return origins or ["http://localhost:5173"]
+        base_origins = [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:8501",
+            "http://127.0.0.1:8501",
+            "https://transit-iq-smart-mobility-assistant.vercel.app",
+        ]
+        env_origins = [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        merged = list(dict.fromkeys([*env_origins, *base_origins]))
+        return merged
 
 
 @lru_cache()

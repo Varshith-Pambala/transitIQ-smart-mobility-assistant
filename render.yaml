@@ -20,9 +20,9 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: CORS_ORIGINS
-        value: https://your-vercel-app.vercel.app
+        value: https://transit-iq-smart-mobility-assistant.vercel.app,http://localhost:8501
       - key: CORS_ORIGIN_REGEX
-        value: ""
+        value: ^https://.*\.streamlit\.app$
       - key: OSRM_BASE_URL
         value: https://router.project-osrm.org
       - key: OSRM_TIMEOUT_SECONDS
